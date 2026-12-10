@@ -11,8 +11,8 @@
 
 namespace FoF\Passport;
 
-use Flarum\Api\Resource\ForumResource;
 use Flarum\Extend;
+use FoF\OAuth\Extend\RegisterProvider;
 
 return [
     (new Extend\Frontend('forum'))
@@ -23,9 +23,8 @@ return [
 
     new Extend\Locales(__DIR__.'/locale'),
 
-    (new Extend\Routes('forum'))
-        ->get('/auth/passport', 'auth.passport', Controllers\PassportController::class),
+    new RegisterProvider(OAuth\Passport::class),
 
-    (new Extend\ApiResource(ForumResource::class))
-        ->fields(Api\ForumAttributes::class),
+    (new Extend\Settings())
+        ->serializeToForum('fof-passport.buttonTitle', 'fof-oauth.passport.button_title'),
 ];

@@ -11,7 +11,6 @@
 
 namespace FoF\Passport;
 
-use Illuminate\Support\Arr;
 use League\OAuth2\Client\Provider\ResourceOwnerInterface;
 use League\OAuth2\Client\Tool\ArrayAccessorTrait;
 
@@ -19,63 +18,66 @@ class ResourceOwner implements ResourceOwnerInterface
 {
     use ArrayAccessorTrait;
 
+    /**
+     * Field names set by other extensions with {@see setFields()}. Names configured in the admin settings win.
+     *
+     * @var array<string, string>
+     */
     public static $fields = [];
 
-    public function __construct(private array $response = [])
-    {
+    /**
+     * @param array<mixed>          $response
+     * @param array<string, string> $fieldNames field names keyed by `id`, `email`, `name` and `avatar`; dot
+     *                                          notation reads nested values
+     */
+    public function __construct(
+        private array $response = [],
+        private array $fieldNames = []
+    ) {
     }
 
-    /**
-     * Returns the identifier of the authorized resource owner.
-     *
-     * @return mixed
-     */
-    public function getId()
+    public function getId(): mixed
     {
-        return $this->getValueByKey(
-            $this->response,
-            Arr::get(static::$fields, 'id', 'id')
-        );
+        return $this->get('id');
     }
 
-    /**
-     * Get resource owner email.
-     *
-     * @return string|null
-     */
-    public function getEmail()
+    public function getEmail(): ?string
     {
-        return $this->getValueByKey(
-            $this->response,
-            Arr::get(static::$fields, 'email', 'email')
-        );
+        return $this->string($this->get('email'));
     }
 
-    /**
-     * Get resource owner name.
-     *
-     * @return string|null
-     */
-    public function getName()
+    public function getName(): ?string
     {
-        return $this->getValueByKey(
-            $this->response,
-            Arr::get(static::$fields, 'name', 'name')
-        );
+        return $this->string($this->get('name'));
     }
 
-    /**
-     * Return all of the owner details available as an array.
-     *
-     * @return array
-     */
-    public function toArray()
+    public function getAvatarUrl(): ?string
+    {
+        return $this->string($this->get('avatar'));
+    }
+
+    public function toArray(): array
     {
         return $this->response;
     }
 
-    public static function setFields(array $fields = [])
+    /**
+     * @param array<string, string> $fields
+     */
+    public static function setFields(array $fields = []): void
     {
         static::$fields = $fields;
+    }
+
+    protected function get(string $field): mixed
+    {
+        $key = ($this->fieldNames[$field] ?? '') ?: (static::$fields[$field] ?? '') ?: $field;
+
+        return $this->getValueByKey($this->response, $key);
+    }
+
+    protected function string(mixed $value): ?string
+    {
+        return is_scalar($value) && (string) $value !== '' ? (string) $value : null;
     }
 }

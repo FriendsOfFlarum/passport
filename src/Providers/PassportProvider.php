@@ -11,104 +11,143 @@
 
 namespace FoF\Passport\Providers;
 
-use Flarum\Settings\SettingsRepositoryInterface;
 use FoF\Passport\Events\ParsingResourceOwner;
 use FoF\Passport\ResourceOwner;
 use Illuminate\Contracts\Events\Dispatcher;
 use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
-use League\OAuth2\Client\Provider\ResourceOwnerInterface;
 use League\OAuth2\Client\Token\AccessToken;
 use League\OAuth2\Client\Tool\BearerAuthorizationTrait;
 use Psr\Http\Message\ResponseInterface;
+use UnexpectedValueException;
 
+/**
+ * A generic OAuth 2 client whose endpoints and user field names come from the extension's settings.
+ */
 class PassportProvider extends AbstractProvider
 {
     use BearerAuthorizationTrait;
 
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
+    protected string $urlAuthorize = '';
+
+    protected string $urlAccessToken = '';
+
+    protected string $urlResourceOwnerDetails = '';
 
     /**
-     * Returns the base URL for authorizing a client.
-     *
-     * Eg. https://oauth.service.com/authorize
-     *
-     * @return string
+     * @var array<string, string> Resource owner field names, keyed by `id`, `email`, `name` and `avatar`.
      */
-    public function getBaseAuthorizationUrl()
+    protected array $fields = [];
+
+    protected ?Dispatcher $events = null;
+
+    public function getBaseAuthorizationUrl(): string
     {
-        return $this->settings->get('fof-passport.app_auth_url');
+        return $this->urlAuthorize;
+    }
+
+    public function getBaseAccessTokenUrl(array $params): string
+    {
+        return $this->urlAccessToken;
+    }
+
+    public function getResourceOwnerDetailsUrl(AccessToken $token): string
+    {
+        return $this->urlResourceOwnerDetails;
+    }
+
+    protected function getDefaultScopes(): array
+    {
+        return [];
     }
 
     /**
-     * Returns the base URL for requesting an access token.
+     * @param array<string, mixed> $options
      *
-     * Eg. https://oauth.service.com/token
-     *
-     * @param array $params
-     *
-     * @return string
+     * @return array<string, mixed>
      */
-    public function getBaseAccessTokenUrl(array $params)
+    protected function getAuthorizationParameters(array $options): array
     {
-        return $this->settings->get('fof-passport.app_token_url');
+        $params = parent::getAuthorizationParameters($options);
+
+        if (($params['scope'] ?? null) === '') {
+            unset($params['scope']);
+        }
+
+        return $params;
     }
 
     /**
-     * Returns the URL for requesting the resource owner's details.
+     * @param mixed                $grant
+     * @param array<string, mixed> $options
      *
-     * @param AccessToken $token
-     *
-     * @return string
+     * @throws IdentityProviderException when the token URL answers with something other than a token
      */
-    public function getResourceOwnerDetailsUrl(AccessToken $token)
+    public function getAccessToken($grant, array $options = [])
     {
-        return $this->settings->get('fof-passport.app_user_url');
+        try {
+            return parent::getAccessToken($grant, $options);
+        } catch (UnexpectedValueException $e) {
+            throw new IdentityProviderException('The token URL did not return an access token', 0, $e->getMessage());
+        }
     }
 
     /**
-     * Returns the default scopes used by this provider.
+     * @return array<mixed>
      *
-     * This should only be the scopes that are required to request the details
-     * of the resource owner, rather than all the available scopes.
-     *
-     * @return array
+     * @throws IdentityProviderException when the user URL answers with something other than JSON, such as a login page
      */
-    protected function getDefaultScopes()
+    protected function fetchResourceOwnerDetails(AccessToken $token): array
     {
-        return explode(',', $this->settings->get('fof-passport.app_oauth_scopes', ''));
+        try {
+            return parent::fetchResourceOwnerDetails($token);
+        } catch (UnexpectedValueException $e) {
+            throw new IdentityProviderException('The user details URL did not return JSON', 0, $e->getMessage());
+        }
     }
 
     /**
-     * Checks a provider response for errors.
-     *
-     * @param ResponseInterface $response
-     * @param array|string      $data     Parsed response data
+     * Without it, Laravel answers an unauthenticated API request with a redirect to its HTML login page.
+     */
+    protected function getDefaultHeaders(): array
+    {
+        return ['Accept' => 'application/json'];
+    }
+
+    /**
+     * @param array<mixed>|string $data
      *
      * @throws IdentityProviderException
-     *
-     * @return void
      */
-    protected function checkResponse(ResponseInterface $response, $data)
+    protected function checkResponse(ResponseInterface $response, $data): void
     {
+        $status = $response->getStatusCode();
+
+        if ($status >= 400 || (is_array($data) && isset($data['error']))) {
+            $error = is_array($data)
+                ? ($data['error_description'] ?? $data['message'] ?? $data['error'] ?? $response->getReasonPhrase())
+                : $response->getReasonPhrase();
+
+            throw new IdentityProviderException(is_string($error) ? $error : $response->getReasonPhrase(), $status, $data);
+        }
     }
 
     /**
-     * Generates a resource owner object from a successful resource owner
-     * details request.
+     * @param array<mixed> $response
      *
-     * @param array       $response
-     * @param AccessToken $token
-     *
-     * @return ResourceOwnerInterface
+     * @throws IdentityProviderException when the user has no ID, which would make every such user the same account
      */
-    protected function createResourceOwner(array $response, AccessToken $token)
+    protected function createResourceOwner(array $response, AccessToken $token): ResourceOwner
     {
-        resolve(Dispatcher::class)->dispatch(new ParsingResourceOwner($response));
+        $this->events?->dispatch(new ParsingResourceOwner($response));
 
-        return new ResourceOwner($response);
+        $owner = new ResourceOwner($response, $this->fields);
+        $id = $owner->getId();
+
+        if (!is_scalar($id) || (string) $id === '') {
+            throw new IdentityProviderException('The user details have no user ID', 0, $response);
+        }
+
+        return $owner;
     }
 }
