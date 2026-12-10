@@ -27,7 +27,7 @@ class ResourceOwnerTest extends TestCase
     {
         $owner = new ResourceOwner(['id' => 5, 'email' => 'a@example.com', 'name' => 'alice']);
 
-        $this->assertSame(5, $owner->getId());
+        $this->assertSame('5', $owner->getId());
         $this->assertSame('a@example.com', $owner->getEmail());
         $this->assertSame('alice', $owner->getName());
     }
@@ -47,7 +47,7 @@ class ResourceOwnerTest extends TestCase
     #[Test]
     public function the_avatar_must_be_an_absolute_http_url(): void
     {
-        foreach (['/storage/a.png', 'a.png', '//example.com/a.png', 'ftp://example.com/a.png', 'javascript:alert(1)'] as $url) {
+        foreach (['/storage/a.png', 'a.png', '//example.com/a.png', 'ftp://example.com/a.png', 'javascript:alert(1)', 'http://example.com:99999/a.png', 'https://exa mple.com/a.png'] as $url) {
             $this->assertNull((new ResourceOwner(['avatar' => $url], ['avatar' => 'avatar']))->getAvatarUrl(), $url);
         }
 
@@ -64,7 +64,7 @@ class ResourceOwnerTest extends TestCase
             ['id' => 'uuid', 'email' => '']
         );
 
-        $this->assertSame(3, $owner->getId());
+        $this->assertSame('3', $owner->getId());
         $this->assertSame('set@example.com', $owner->getEmail());
     }
 
@@ -74,6 +74,16 @@ class ResourceOwnerTest extends TestCase
         $owner = new ResourceOwner(['data' => ['user' => ['id' => 'x1']]], ['id' => 'data.user.id']);
 
         $this->assertSame('x1', $owner->getId());
+    }
+
+    #[Test]
+    public function only_integer_or_non_empty_string_ids_are_used(): void
+    {
+        $this->assertSame('007', (new ResourceOwner(['id' => '007']))->getId());
+
+        foreach ([true, false, 1.0, 2.5, '', [], null] as $id) {
+            $this->assertNull((new ResourceOwner(['id' => $id]))->getId(), var_export($id, true));
+        }
     }
 
     #[Test]

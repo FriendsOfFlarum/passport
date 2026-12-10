@@ -37,7 +37,11 @@ return [
         }
 
         // A forum that had passport set up keeps its log in button.
-        $configured = $settings->clone()->where('key', 'fof-oauth.passport.client_id')->where('value', '!=', '')->exists();
+        $required = ['authorize_url', 'token_url', 'user_url', 'client_id', 'client_secret'];
+        $configured = $settings->clone()
+            ->whereIn('key', array_map(fn ($key) => "fof-oauth.passport.$key", $required))
+            ->where('value', '!=', '')
+            ->count() === count($required);
 
         if ($configured && !$settings->clone()->where('key', 'fof-oauth.passport')->exists()) {
             $settings->clone()->insert(['key' => 'fof-oauth.passport', 'value' => '1']);

@@ -73,6 +73,21 @@ class MoveSettingsMigrationTest extends TestCase
     }
 
     #[Test]
+    public function a_partly_configured_passport_is_not_enabled(): void
+    {
+        $this->database()->table('settings')->insert([
+            ['key' => 'fof-passport.app_id', 'value' => '3'],
+            ['key' => 'fof-passport.app_secret', 'value' => 'secret'],
+            ['key' => 'fof-passport.app_token_url', 'value' => 'https://example.com/oauth/token'],
+            ['key' => 'fof-passport.app_user_url', 'value' => 'https://example.com/api/user'],
+        ]);
+
+        $this->migration()['up']($this->database()->getSchemaBuilder());
+
+        $this->assertArrayNotHasKey('fof-oauth.passport', $this->settings());
+    }
+
+    #[Test]
     public function an_existing_fof_oauth_setting_is_kept(): void
     {
         $this->database()->table('settings')->insert([
@@ -109,7 +124,7 @@ class MoveSettingsMigrationTest extends TestCase
         $after = $this->sorted($this->settings());
 
         $migration['down']($schema);
-        $this->assertSame(['fof-oauth.passport' => '1'] + $before, $this->sorted($this->settings()));
+        $this->assertSame($before, $this->sorted($this->settings()));
 
         $migration['up']($schema);
         $this->assertSame($after, $this->sorted($this->settings()));

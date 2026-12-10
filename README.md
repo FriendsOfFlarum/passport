@@ -26,7 +26,7 @@ User details URL | `https://example.com/api/user` | Required. Returns the logged
 Client ID | `1` | Required. The client ID you created in the OAuth server, e.g. with `php artisan passport:client`.
 Client Secret | | Required.
 Scopes | `read-user` | Optional, sent as written.
-User ID field | `data.id` | Optional, default `id`. Dot notation reads nested fields; Auth0, for example, uses `sub`. Forum accounts are linked by this ID: changing the field on a live forum makes existing users sign up again, or links them to whichever account the new ID already belongs to.
+User ID field | `data.id` | Optional, default `id`. The value must be an integer or text. Dot notation reads nested fields; Auth0, for example, uses `sub`. Forum accounts are linked by this ID: changing the field on a live forum makes existing users sign up again, or links them to whichever account the new ID already belongs to.
 Email field | | Optional, default `email`.
 Email verified field | `email_verified_at` | Optional. Without it, every email address from the server is trusted, which logs users with the same address in to their existing forum account. With it, only an address whose field is `true`, `1`, `"true"`, `"yes"` or a date is trusted; others are only suggested on the sign-up form.
 Username field | `nickname` | Optional, default `name`. Suggested as the username on the sign-up form.
@@ -38,7 +38,7 @@ In the OAuth server, set the client's redirect URL to `<your forum URL>/auth/pas
 
 ## Upgrading from 1.x
 
-- Passport now requires FoF OAuth. Enable FoF OAuth before running `php flarum migrate`: otherwise Flarum disables Passport for its missing dependency, and you need to enable FoF OAuth and then Passport again in the admin panel. Passport's settings move to the FoF OAuth settings when its migration runs, and Passport is enabled there if it was configured.
+- Passport now requires FoF OAuth. Enable FoF OAuth before running `php flarum migrate`: otherwise Flarum disables Passport for its missing dependency, and you need to enable FoF OAuth and then Passport again in the admin panel. Passport's settings move to the FoF OAuth settings when its migration runs, and Passport is enabled there if all its URLs, client ID and secret were set.
 - Accounts already linked with Passport keep working, and the redirect URL stays `/auth/passport`.
 - Logging in now happens in the same window instead of a popup.
 - FoF OAuth's "update email from provider" setting, on by default, applies to Passport: when a user's email on the server changes, logging in asks them to confirm the new address on the forum. With an email verified field, only verified addresses are synced.

@@ -12,6 +12,7 @@
 namespace FoF\Passport\Tests\fixtures;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
@@ -20,6 +21,9 @@ class FakeOAuthServer
 {
     /** @var RequestInterface[] */
     public array $requests = [];
+
+    /** A path, such as /oauth/token, whose requests fail as if the server could not be reached. */
+    public ?string $unreachablePath = null;
 
     /**
      * @param array<mixed>|string $user        the user details body; a string is sent as HTML
@@ -38,6 +42,10 @@ class FakeOAuthServer
         return new Client(['handler' => function (RequestInterface $request) {
             $this->requests[] = $request;
             $uri = $request->getUri();
+
+            if ($uri->getPath() === $this->unreachablePath) {
+                return Create::rejectionFor(new ConnectException('Could not resolve host: '.$uri->getHost(), $request));
+            }
 
             return Create::promiseFor(match ($uri->getScheme().'://'.$uri->getHost().$uri->getPath()) {
                 'https://auth.example.com/oauth/token' => match (true) {

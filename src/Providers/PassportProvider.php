@@ -13,6 +13,7 @@ namespace FoF\Passport\Providers;
 
 use FoF\Passport\Events\ParsingResourceOwner;
 use FoF\Passport\ResourceOwner;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Events\Dispatcher;
 use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
@@ -90,6 +91,8 @@ class PassportProvider extends AbstractProvider
             return parent::getAccessToken($grant, $options);
         } catch (UnexpectedValueException|InvalidArgumentException $e) {
             throw $this->misconfigured('the token URL did not return an access token: '.$e->getMessage());
+        } catch (GuzzleException $e) {
+            throw $this->misconfigured('the token URL could not be reached: '.$e->getMessage());
         }
     }
 
@@ -104,6 +107,8 @@ class PassportProvider extends AbstractProvider
             return parent::fetchResourceOwnerDetails($token);
         } catch (UnexpectedValueException $e) {
             throw $this->misconfigured('the user details URL did not return JSON: '.$e->getMessage());
+        } catch (GuzzleException $e) {
+            throw $this->misconfigured('the user details URL could not be reached: '.$e->getMessage());
         }
     }
 
@@ -143,10 +148,9 @@ class PassportProvider extends AbstractProvider
         $this->events?->dispatch(new ParsingResourceOwner($response));
 
         $owner = new ResourceOwner($response, $this->fields);
-        $id = $owner->getId();
 
-        if (!is_scalar($id) || (string) $id === '') {
-            throw $this->misconfigured('the user details have no user ID');
+        if ($owner->getId() === null) {
+            throw $this->misconfigured('the user details have no integer or text user ID');
         }
 
         return $owner;

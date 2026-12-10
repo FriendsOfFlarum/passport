@@ -13,6 +13,7 @@ namespace FoF\Passport\OAuth;
 
 use Flarum\Forum\Auth\Registration;
 use Flarum\Settings\SettingsRepositoryInterface;
+use FoF\OAuth\Errors\AuthenticationException;
 use FoF\OAuth\Provider;
 use FoF\Passport\Providers\PassportProvider;
 use FoF\Passport\ResourceOwner;
@@ -67,6 +68,17 @@ class Passport extends Provider
 
     public function provider(string $redirectUri): AbstractProvider
     {
+        foreach (['authorize_url', 'token_url', 'user_url'] as $key) {
+            $url = $this->getSetting($key);
+
+            // An empty URL would make the redirect return to /auth/passport, which starts over in a loop.
+            if (filter_var($url, FILTER_VALIDATE_URL) === false || !preg_match('~^https?://~i', $url)) {
+                $this->logger->error("[OAuth][passport] The Passport provider is misconfigured: $key is not an http(s) URL.");
+
+                throw new AuthenticationException('provider_misconfigured');
+            }
+        }
+
         return new PassportProvider([
             'clientId'                => $this->getSetting('client_id'),
             'clientSecret'            => $this->getSetting('client_secret'),
@@ -127,7 +139,7 @@ class Passport extends Provider
     }
 
     /**
-     * Without an email verified field every address is trusted, as in 1.x.
+     * Without an email verified field every address is trusted.
      *
      * @param ResourceOwner $user
      */
@@ -148,7 +160,7 @@ class Passport extends Provider
     }
 
     /**
-     * True, 1, "true", "yes", or a verification date such as Laravel's `email_verified_at`.
+     * Servers such as Laravel record verification as a nullable date (`email_verified_at`) rather than a flag.
      */
     protected function isVerified(mixed $value): bool
     {
@@ -166,6 +178,13 @@ class Passport extends Provider
 
         $value = strtolower(trim($value));
 
-        return in_array($value, ['1', 'true', 'yes'], true) || preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1;
+        if (in_array($value, ['1', 'true', 'yes'], true)) {
+            return true;
+        }
+
+        // A zero date such as 0000-00-00 means "not verified" in some databases.
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})([ t]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(z|[+-]\d{2}:?\d{2})?)?$/', $value, $m) === 1
+            && (int) $m[1] > 0
+            && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 }

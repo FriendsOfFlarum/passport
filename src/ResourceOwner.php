@@ -36,9 +36,15 @@ class ResourceOwner implements ResourceOwnerInterface
     ) {
     }
 
-    public function getId(): mixed
+    /**
+     * Only an integer or a non-empty string: a boolean or a float could give several users the same ID. Always a
+     * string, so that every lookup of the link compares it as one.
+     */
+    public function getId(): ?string
     {
-        return $this->get('id');
+        $id = $this->get('id');
+
+        return is_int($id) || (is_string($id) && $id !== '') ? (string) $id : null;
     }
 
     public function getEmail(): ?string
@@ -52,8 +58,7 @@ class ResourceOwner implements ResourceOwnerInterface
     }
 
     /**
-     * Only read when an avatar field is configured, and only an absolute http(s) URL: core rejects anything else and
-     * would fail the sign-up.
+     * Core fails the whole sign-up over an avatar URL it can't use.
      */
     public function getAvatarUrl(): ?string
     {
@@ -63,7 +68,11 @@ class ResourceOwner implements ResourceOwnerInterface
 
         $url = $this->string($this->get('avatar'));
 
-        return $url !== null && preg_match('~^https?://[^/?#\s]+~i', $url) ? $url : null;
+        if ($url === null || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+
+        return in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true) ? $url : null;
     }
 
     public function toArray(): array

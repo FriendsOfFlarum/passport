@@ -19,6 +19,7 @@ use Flarum\User\LoginProvider;
 use Flarum\User\RegistrationToken;
 use Flarum\User\User;
 use FoF\Passport\Events\ParsingResourceOwner;
+use FoF\Passport\OAuth\Passport;
 use FoF\Passport\ResourceOwner;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -249,7 +250,7 @@ class PassportLoginTest extends TestCase
 
     public static function unverifiedValues(): array
     {
-        return [[false], [0], [2], ['0'], ['false'], ['no'], [''], ['pending'], [[]]];
+        return [[false], [0], [2], ['0'], ['false'], ['no'], [''], ['pending'], [[]], ['0000-00-00 00:00:00'], ['2024-13-45'], ['2024-01-01 is not a date']];
     }
 
     #[Test]
@@ -314,6 +315,68 @@ class PassportLoginTest extends TestCase
         $this->assertMisconfigured($response);
         $this->assertCount(1, $server->requests);
         $this->assertNull($this->loggedInUserId($response));
+    }
+
+    #[Test]
+    public function an_unreachable_token_url_is_refused_without_a_server_error(): void
+    {
+        $this->enablePassport();
+        $this->fakeServer(['id' => 30, 'email' => 'linked@machine.local'])->unreachablePath = '/oauth/token';
+
+        $response = $this->passportCallback();
+
+        $this->assertMisconfigured($response);
+        $this->assertNull($this->loggedInUserId($response));
+    }
+
+    #[Test]
+    public function an_unreachable_user_url_is_refused_without_a_server_error(): void
+    {
+        $this->enablePassport();
+        $this->fakeServer(['id' => 30, 'email' => 'linked@machine.local'])->unreachablePath = '/api/user';
+
+        $response = $this->passportCallback();
+
+        $this->assertMisconfigured($response);
+        $this->assertNull($this->loggedInUserId($response));
+    }
+
+    #[Test]
+    #[DataProvider('unusableUrls')]
+    public function a_missing_or_relative_url_is_refused_before_redirecting(string $key, string $url): void
+    {
+        $this->enablePassport([$key => $url]);
+        $this->fakeServer(['id' => 30, 'email' => 'linked@machine.local']);
+
+        $this->assertMisconfigured($this->send($this->request('GET', '/auth/passport')));
+    }
+
+    public static function unusableUrls(): array
+    {
+        return [['authorize_url', ''], ['token_url', '/oauth/token'], ['user_url', 'auth.example.com/api/user'], ['authorize_url', 'ftp://auth.example.com/authorize']];
+    }
+
+    #[Test]
+    public function a_boolean_user_id_is_refused(): void
+    {
+        $this->enablePassport(['id_field' => 'active']);
+        $this->fakeServer(['id' => 30, 'active' => true, 'email' => 'linked@machine.local']);
+
+        $response = $this->passportCallback();
+
+        $this->assertMisconfigured($response);
+        $this->assertSame(0, LoginProvider::where('identifier', '1')->count());
+    }
+
+    #[Test]
+    public function linking_an_account_reads_the_avatar_from_the_configured_field(): void
+    {
+        $this->enablePassport(['avatar_field' => 'picture']);
+        $passport = $this->app()->getContainer()->make(Passport::class);
+        $user = new ResourceOwner(['id' => 1, 'picture' => 'https://cdn.example.com/a.png', 'avatar' => 'https://cdn.example.com/b.png'], ['avatar' => 'picture']);
+
+        $this->assertSame('https://cdn.example.com/a.png', $passport->avatarUrl($user, 'token'));
+        $this->assertNull($passport->avatarUrl(new ResourceOwner(['picture' => '/a.png'], ['avatar' => 'picture']), 'token'));
     }
 
     #[Test]
