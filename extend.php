@@ -26,6 +26,7 @@ return [
     (new Extend\Routes('forum'))
         ->get('/auth/passport', 'auth.passport', Controllers\PassportController::class),
 
+    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
     (new Extend\ApiSerializer(ForumSerializer::class))
         ->attributes(Extenders\ForumAttributes::class),
 ];
