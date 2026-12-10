@@ -11,21 +11,21 @@
 
 namespace FoF\Passport;
 
-use Flarum\Api\Serializer\ForumSerializer;
 use Flarum\Extend;
+use FoF\OAuth\Extend\RegisterProvider;
 
 return [
     (new Extend\Frontend('forum'))
-        ->js(__DIR__.'/js/dist/forum.js'),
+        ->js(__DIR__.'/js/dist/forum.js')
+        ->css(__DIR__.'/less/forum.less'),
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js'),
 
     new Extend\Locales(__DIR__.'/locale'),
 
-    (new Extend\Routes('forum'))
-        ->get('/auth/passport', 'auth.passport', Controllers\PassportController::class),
+    new RegisterProvider(OAuth\Passport::class),
 
-    (new Extend\ApiSerializer(ForumSerializer::class))
-        ->attributes(Extenders\ForumAttributes::class),
+    (new Extend\Settings())
+        ->serializeToForum('fof-passport.buttonTitle', 'fof-oauth.passport.button_title'),
 ];

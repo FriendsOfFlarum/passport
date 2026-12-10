@@ -1,13 +1,12 @@
 {
     "extends": "flarum-tsconfig",
-    "include": [
-        "src/**/*"
-    ],
+    "include": ["src/**/*", "../vendor/*/*/js/dist-typings/@types/**/*"],
     "compilerOptions": {
+        "declarationDir": "./dist-typings",
+        "baseUrl": ".",
         "paths": {
-            "flarum/*": [
-                "../vendor/flarum/core/js/dist-typings/*"
-            ]
+            "flarum/*": ["../vendor/flarum/core/js/dist-typings/*"],
+            "ext:fof/oauth/*": ["../vendor/fof/oauth/js/dist-typings/*"]
         }
     }
 }

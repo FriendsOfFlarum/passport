@@ -1,55 +1,51 @@
 # Passport by FriendsOfFlarum
 
-[![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/FriendsOrFlarum/passport/blob/master/LICENSE.md) [![Latest Stable Version](https://img.shields.io/packagist/v/fof/passport.svg)](https://packagist.org/packages/fof/passport) [![Total Downloads](https://img.shields.io/packagist/dt/fof/passport.svg)](https://packagist.org/packages/fof/passport)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/FriendsOfFlarum/passport/blob/2.x/LICENSE) [![Latest Stable Version](https://img.shields.io/packagist/v/fof/passport.svg)](https://packagist.org/packages/fof/passport) [![Total Downloads](https://img.shields.io/packagist/dt/fof/passport.svg)](https://packagist.org/packages/fof/passport)
 
-The [Laravel Passport](https://laravel.com/docs/passport) compatible oauth extension.
+Log in to Flarum with any OAuth 2 server, such as a Laravel app running [Laravel Passport](https://laravel.com/docs/passport).
+
+Passport is a provider for [FoF OAuth](https://github.com/FriendsOfFlarum/oauth), which handles the log in and sign up flow, account linking, the OAuth-only mode and group assignment.
 
 ## Installation
 
 ```bash
-composer require fof/passport:*
+composer require fof/passport
 ```
 
-## Updating from Flagrow
-
-This extension replaces [Flagrow Passport](https://packagist.org/packages/flagrow/passport).
-
-To upgrade from the old extension to the new one:
-
-- **Backup your data!**
-
-- Disable the Passport extension in the admin panel.
-
-- Run:
-
-```sh
-composer require fof/passport:*
-```
-
-Composer should let you know that `flagrow/passport` has been automatically removed.
-
-- Enable the new extension in the admin panel.
-
-- Your existing settings will be migrated to FoF Passport automatically.
-
-- You should be good to go! All URLs stay the same.
+Enable **FoF OAuth** and **FoF Passport** in the admin panel.
 
 ## Configuration
 
-In the extension settings, you have to fill the following data:
+Passport is configured with the other providers in the **FoF OAuth** settings: enable **Passport** and fill in its fields.
 
 Setting | Example | Description
 --- | --- | ---
-OAuth authorization url | `https://example.com/oauth/authorize` | `<your laravel install>/oauth/authorize`
-OAuth token url | `https://example.com/oauth/token` | `<your laravel install>/oauth/token`
-Api URL providing user details when authenticated | `https://example.com/api/user` | Default Laravel installs have an `/api/user` route, otherwise point to a route returning the current user data (protected by the `passport` driver)
-OAuth application id | `1` | The integer *Client ID* you've made in the Laravel app or via `artisan passport:client`
-OAuth application secret | `abcdefghijABCDEFGHIJabcdefghijABCDEFGHIJ` | The *Client secret* provided by Laravel once you created the OAuth client
-OAuth scopes to request | | Optional additional scopes to request during authorization, perhaps you want to protect the user url with a scope or add additional functionality
-Label for login button | Login with Example | Label to place on the login button
-Icon for login button | `far fa-id-card` | FontAwesome icon to place on the login button. [List of available icons](https://fontawesome.com/icons?m=free)
+Authorization URL | `https://example.com/oauth/authorize` | Required.
+Token URL | `https://example.com/oauth/token` | Required.
+User details URL | `https://example.com/api/user` | Required. Returns the logged in user as JSON. Default Laravel installs have an `/api/user` route protected by the `auth:api` guard.
+Client ID | `1` | Required. The client ID you created in the OAuth server, e.g. with `php artisan passport:client`.
+Client Secret | | Required.
+Scopes | `read-user` | Optional, sent as written.
+User ID field | `data.id` | Optional, default `id`. The value must be an integer or text. Dot notation reads nested fields; Auth0, for example, uses `sub`. Forum accounts are linked by this ID: changing the field on a live forum makes existing users sign up again, or links them to whichever account the new ID already belongs to.
+Email field | | Optional, default `email`.
+Email verified field | `email_verified_at` | Optional. A trusted email is confirmed on sign-up, logs users in to the existing forum account with the same address, and is used by FoF OAuth's email sync. Empty trusts no email: it is only suggested on the sign-up form, and users confirm it on the forum. With a field name, only an address whose field is `true`, `1`, `"true"`, `"yes"` or a date is trusted. `*` trusts every email from the server: use it only if the server confirms every address its users set, as anyone who can set an address there can log in to the forum account using it.
+Username field | `nickname` | Optional, default `name`. Suggested as the username on the sign-up form.
+Avatar URL field | `avatar` | Optional. Without it no avatar is imported. Only absolute `http(s)` URLs are used, and FoF OAuth's "disable avatars" setting still applies.
+Log in button label | `Log in with Example` | Optional, default "Log In with Passport".
+Log in button icon | `fas fa-key` | Optional, default `far fa-id-card`. Any [Font Awesome](https://fontawesome.com/search?ic=free) icon.
 
-**Hint:** When creating the OAuth client in your Laravel app, don't forget to set the `redirect` value to `<your flarum install>/auth/passport` or you might encounter `invalid_client` errors.
+In the OAuth server, set the client's redirect URL to `<your forum URL>/auth/passport`, or you may get `invalid_client` errors.
+
+## Upgrading from 1.x
+
+- Passport now requires FoF OAuth. Enable FoF OAuth before running `php flarum migrate`: otherwise Flarum disables Passport for its missing dependency, and you need to enable FoF OAuth and then Passport again in the admin panel. Passport's settings move to the FoF OAuth settings when its migration runs, and Passport is enabled there if all its URLs, client ID and secret were set.
+- Accounts already linked with Passport keep working, and the redirect URL stays `/auth/passport`.
+- Logging in now happens in the same window instead of a popup.
+- Emails are no longer trusted by default. 1.x trusted every email from the server; set the email verified field to your server's verified field, or to `*` to keep the 1.x behaviour. Until then, someone whose forum account isn't linked to Passport yet is asked to log in with their password and link Passport from their settings.
+- FoF OAuth's "update email from provider" setting, on by default, applies to Passport: when a user's email on the server changes, logging in asks them to confirm the new address on the forum. With an email verified field, only verified addresses are synced.
+- `FoF\Passport\Events\SendingResponse` is gone: listen to `FoF\OAuth\Events\OAuthLoginSuccessful` instead. `FoF\Passport\Events\ParsingResourceOwner` and `ResourceOwner::setFields()` still work; field names set in the admin take precedence over `setFields()`.
+- `PassportProvider` takes its field names as a `fields` option and no longer reads the settings itself, and the `fof-passport.app_*` settings are gone.
+- The forum attributes `fof-passport.loginTitle` and `fof-passport.loginIcon` are gone. `fof-passport.buttonTitle` holds the custom label, empty when none is set, and the icon is in FoF OAuth's provider list.
 
 ## Links
 
