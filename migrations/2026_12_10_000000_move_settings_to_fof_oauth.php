@@ -11,9 +11,6 @@
 
 use Illuminate\Database\Schema\Builder;
 
-/**
- * Passport is a fof/oauth provider from 2.0, so its settings move to fof/oauth's keys for the provider.
- */
 $keys = [
     'app_auth_url'     => 'authorize_url',
     'app_token_url'    => 'token_url',
@@ -56,6 +53,8 @@ return [
             if ($value !== null && !$settings->clone()->where('key', "fof-passport.$old")->exists()) {
                 $settings->clone()->insert(['key' => "fof-passport.$old", 'value' => $value]);
             }
+
+            $settings->clone()->where('key', "fof-oauth.passport.$new")->delete();
         }
     },
 ];

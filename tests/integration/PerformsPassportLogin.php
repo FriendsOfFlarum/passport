@@ -42,9 +42,9 @@ trait PerformsPassportLogin
      * @param array<mixed>|string $user
      * @param array<mixed>|string|null $tokenError
      */
-    protected function fakeServer(array|string $user, array|string|null $tokenError = null): FakeOAuthServer
+    protected function fakeServer(array|string $user, array|string|null $tokenError = null, int $tokenErrorStatus = 400): FakeOAuthServer
     {
-        $server = new FakeOAuthServer($user, $tokenError);
+        $server = new FakeOAuthServer($user, $tokenError, $tokenErrorStatus);
         $container = $this->app()->getContainer();
 
         $container->instance(Passport::class, new PassportWithFakeServer(

@@ -25,12 +25,33 @@ class ResourceOwnerTest extends TestCase
     #[Test]
     public function it_reads_the_default_fields(): void
     {
-        $owner = new ResourceOwner(['id' => 5, 'email' => 'a@example.com', 'name' => 'alice', 'avatar' => 'https://example.com/a.png']);
+        $owner = new ResourceOwner(['id' => 5, 'email' => 'a@example.com', 'name' => 'alice']);
 
         $this->assertSame(5, $owner->getId());
         $this->assertSame('a@example.com', $owner->getEmail());
         $this->assertSame('alice', $owner->getName());
-        $this->assertSame('https://example.com/a.png', $owner->getAvatarUrl());
+    }
+
+    #[Test]
+    public function the_avatar_is_read_only_from_a_configured_field(): void
+    {
+        $response = ['avatar' => 'https://example.com/a.png', 'picture' => 'https://example.com/p.png'];
+
+        $this->assertNull((new ResourceOwner($response))->getAvatarUrl());
+        $this->assertSame('https://example.com/p.png', (new ResourceOwner($response, ['avatar' => 'picture']))->getAvatarUrl());
+
+        ResourceOwner::setFields(['avatar' => 'avatar']);
+        $this->assertSame('https://example.com/a.png', (new ResourceOwner($response))->getAvatarUrl());
+    }
+
+    #[Test]
+    public function the_avatar_must_be_an_absolute_http_url(): void
+    {
+        foreach (['/storage/a.png', 'a.png', '//example.com/a.png', 'ftp://example.com/a.png', 'javascript:alert(1)'] as $url) {
+            $this->assertNull((new ResourceOwner(['avatar' => $url], ['avatar' => 'avatar']))->getAvatarUrl(), $url);
+        }
+
+        $this->assertSame('http://example.com/a.png', (new ResourceOwner(['avatar' => 'http://example.com/a.png'], ['avatar' => 'avatar']))->getAvatarUrl());
     }
 
     #[Test]

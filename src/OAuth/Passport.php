@@ -19,15 +19,14 @@ use FoF\Passport\ResourceOwner;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use League\OAuth2\Client\Provider\AbstractProvider;
+use Psr\Log\LoggerInterface;
 
-/**
- * Logs in with any OAuth 2 server, such as a Laravel app running Laravel Passport, configured in the settings.
- */
 class Passport extends Provider
 {
     public function __construct(
         SettingsRepositoryInterface $settings,
-        protected Dispatcher $events
+        protected Dispatcher $events,
+        protected LoggerInterface $logger
     ) {
         parent::__construct($settings);
     }
@@ -82,6 +81,8 @@ class Passport extends Provider
                 'avatar' => $this->getSetting('avatar_field'),
             ],
             'events' => $this->events,
+            'logger' => $this->logger,
+            'timeout' => 10,
         ]);
     }
 
@@ -126,9 +127,7 @@ class Passport extends Provider
     }
 
     /**
-     * Without an email verified field the server is trusted for every address, as passport has always done: it is
-     * the forum's own user database. With one, only an address whose field is set (true, or a verification date as
-     * Laravel's `email_verified_at`) is trusted.
+     * Without an email verified field every address is trusted, as in 1.x.
      *
      * @param ResourceOwner $user
      */
@@ -145,8 +144,28 @@ class Passport extends Provider
             return $email;
         }
 
-        $verified = Arr::get($user->toArray(), $field);
+        return $this->isVerified(Arr::get($user->toArray(), $field)) ? $email : null;
+    }
 
-        return $verified !== null && $verified !== false && $verified !== '' && $verified !== 0 ? $email : null;
+    /**
+     * True, 1, "true", "yes", or a verification date such as Laravel's `email_verified_at`.
+     */
+    protected function isVerified(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_int($value)) {
+            return $value === 1;
+        }
+
+        if (!is_string($value)) {
+            return false;
+        }
+
+        $value = strtolower(trim($value));
+
+        return in_array($value, ['1', 'true', 'yes'], true) || preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1;
     }
 }

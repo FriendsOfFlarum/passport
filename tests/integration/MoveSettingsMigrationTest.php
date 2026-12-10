@@ -73,15 +73,46 @@ class MoveSettingsMigrationTest extends TestCase
     }
 
     #[Test]
-    public function rolling_back_restores_the_passport_1_settings(): void
+    public function an_existing_fof_oauth_setting_is_kept(): void
     {
-        $this->database()->table('settings')->insert(['key' => 'fof-passport.app_id', 'value' => '3']);
+        $this->database()->table('settings')->insert([
+            ['key' => 'fof-passport.app_id', 'value' => 'old'],
+            ['key' => 'fof-oauth.passport.client_id', 'value' => 'new'],
+            ['key' => 'fof-oauth.passport', 'value' => '0'],
+        ]);
+
+        $this->migration()['up']($this->database()->getSchemaBuilder());
+
+        $this->assertSame([
+            'fof-oauth.passport'           => '0',
+            'fof-oauth.passport.client_id' => 'new',
+        ], $this->sorted($this->settings()));
+    }
+
+    #[Test]
+    public function rolling_back_restores_the_passport_1_settings_and_migrating_again_moves_them(): void
+    {
+        $before = [
+            'fof-passport.app_id'       => '3',
+            'fof-passport.app_secret'   => 'secret',
+            'fof-passport.button_title' => 'Log in with Example',
+        ];
+
+        foreach ($before as $key => $value) {
+            $this->database()->table('settings')->insert(['key' => $key, 'value' => $value]);
+        }
 
         $migration = $this->migration();
-        $migration['up']($this->database()->getSchemaBuilder());
-        $migration['down']($this->database()->getSchemaBuilder());
+        $schema = $this->database()->getSchemaBuilder();
 
-        $this->assertSame('3', $this->settings()['fof-passport.app_id'] ?? null);
+        $migration['up']($schema);
+        $after = $this->sorted($this->settings());
+
+        $migration['down']($schema);
+        $this->assertSame(['fof-oauth.passport' => '1'] + $before, $this->sorted($this->settings()));
+
+        $migration['up']($schema);
+        $this->assertSame($after, $this->sorted($this->settings()));
     }
 
     private function sorted(array $settings): array

@@ -14,7 +14,7 @@ app.initializers.add('fof-passport', () => {
 
     if (!title || !items.has('passport')) return;
 
-    const provider = app.forum.attribute<{ name: string; icon: string }[] | null>('fof-oauth')?.find((p) => p?.name === 'passport');
+    const provider = app.forum.attribute<{ name: string; icon: string }[] | null>('fof-oauth')?.find((provider) => provider?.name === 'passport');
 
     items.setContent(
       'passport',

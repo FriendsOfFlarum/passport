@@ -14,12 +14,15 @@ namespace FoF\Passport\Tests\integration;
 use Flarum\Extend;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
+use Flarum\User\EmailToken;
 use Flarum\User\LoginProvider;
 use Flarum\User\RegistrationToken;
 use Flarum\User\User;
 use FoF\Passport\Events\ParsingResourceOwner;
 use FoF\Passport\ResourceOwner;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 
 class PassportLoginTest extends TestCase
 {
@@ -219,12 +222,34 @@ class PassportLoginTest extends TestCase
     }
 
     #[Test]
-    public function with_an_email_verified_field_a_verified_email_is_trusted(): void
+    #[DataProvider('verifiedValues')]
+    public function with_an_email_verified_field_a_verified_email_is_trusted(mixed $verified): void
     {
         $this->enablePassport(['email_verified_field' => 'email_verified_at']);
-        $this->fakeServer(['id' => 40, 'email' => 'existing@machine.local', 'email_verified_at' => '2024-01-01T00:00:00Z']);
+        $this->fakeServer(['id' => 40, 'email' => 'existing@machine.local', 'email_verified_at' => $verified]);
 
         $this->assertSame(4, $this->loggedInUserId($this->passportCallback()));
+    }
+
+    public static function verifiedValues(): array
+    {
+        return [[true], [1], ['1'], ['true'], ['TRUE'], ['yes'], ['2024-01-01T00:00:00Z'], ['2024-01-01 00:00:00']];
+    }
+
+    #[Test]
+    #[DataProvider('unverifiedValues')]
+    public function with_an_email_verified_field_a_false_value_is_not_trusted(mixed $verified): void
+    {
+        $this->enablePassport(['email_verified_field' => 'email_verified_at']);
+        $this->fakeServer(['id' => 40, 'email' => 'existing@machine.local', 'email_verified_at' => $verified]);
+
+        $this->assertNull($this->loggedInUserId($this->passportCallback()));
+        $this->assertFalse(LoginProvider::where('provider', 'passport')->where('identifier', '40')->exists());
+    }
+
+    public static function unverifiedValues(): array
+    {
+        return [[false], [0], [2], ['0'], ['false'], ['no'], [''], ['pending'], [[]]];
     }
 
     #[Test]
@@ -235,7 +260,7 @@ class PassportLoginTest extends TestCase
 
         $response = $this->passportCallback();
 
-        $this->assertSame(401, $response->getStatusCode());
+        $this->assertMisconfigured($response);
         $this->assertNull($this->loggedInUserId($response));
         $this->assertSame(0, RegistrationToken::query()->count());
         $this->assertFalse(LoginProvider::where('identifier', '')->exists());
@@ -261,7 +286,7 @@ class PassportLoginTest extends TestCase
 
         $response = $this->passportCallback();
 
-        $this->assertSame(401, $response->getStatusCode());
+        $this->assertMisconfigured($response);
         $this->assertNull($this->loggedInUserId($response));
     }
 
@@ -273,9 +298,78 @@ class PassportLoginTest extends TestCase
 
         $response = $this->passportCallback();
 
-        $this->assertSame(401, $response->getStatusCode());
+        $this->assertMisconfigured($response);
         $this->assertCount(1, $server->requests);
         $this->assertNull($this->loggedInUserId($response));
+    }
+
+    #[Test]
+    public function a_token_response_without_an_access_token_is_refused_without_a_server_error(): void
+    {
+        $this->enablePassport();
+        $server = $this->fakeServer(['id' => 30, 'email' => 'linked@machine.local'], ['token_type' => 'Bearer'], 200);
+
+        $response = $this->passportCallback();
+
+        $this->assertMisconfigured($response);
+        $this->assertCount(1, $server->requests);
+        $this->assertNull($this->loggedInUserId($response));
+    }
+
+    #[Test]
+    public function an_error_field_left_empty_is_not_an_error(): void
+    {
+        $this->enablePassport();
+        $this->fakeServer(['id' => 30, 'email' => 'linked@machine.local', 'error' => '']);
+
+        $this->assertSame(3, $this->loggedInUserId($this->passportCallback()));
+    }
+
+    #[Test]
+    public function an_avatar_that_is_not_an_absolute_url_is_ignored_and_sign_up_still_works(): void
+    {
+        $this->setting('fof-oauth.disable_avatars', 0);
+        $this->enablePassport(['avatar_field' => 'picture']);
+        $this->fakeServer(['id' => 51, 'email' => 'pictured@example.com', 'name' => 'pictured', 'picture' => '/storage/avatars/a.png']);
+
+        $token = $this->registrationToken($this->passportCallback()->getHeaderLine('Location'));
+        $this->assertSame(['email' => 'pictured@example.com'], $token->user_attributes);
+
+        $signUp = $this->send($this->request('POST', '/api/users', [
+            'json' => ['data' => ['type' => 'users', 'attributes' => ['username' => 'pictured', 'token' => $token->token]]],
+        ])->withAttribute('bypassCsrfToken', true));
+
+        $this->assertSame(201, $signUp->getStatusCode(), (string) $signUp->getBody());
+    }
+
+    #[Test]
+    public function an_absolute_avatar_url_is_provided_when_an_avatar_field_is_configured(): void
+    {
+        $this->setting('fof-oauth.disable_avatars', 0);
+        $this->enablePassport(['avatar_field' => 'picture']);
+        $this->fakeServer(['id' => 52, 'email' => 'pictured@example.com', 'picture' => 'https://cdn.example.com/a.png']);
+
+        $token = $this->registrationToken($this->passportCallback()->getHeaderLine('Location'));
+
+        $this->assertSame('https://cdn.example.com/a.png', $token->user_attributes['avatar_url'] ?? null);
+    }
+
+    #[Test]
+    public function a_changed_email_starts_an_email_change_when_fof_oauth_syncs_emails(): void
+    {
+        $this->setting('fof-oauth.update_email_from_provider', 1);
+        $this->enablePassport();
+        $this->fakeServer(['id' => 30, 'email' => 'changed@machine.local']);
+
+        $this->assertSame(3, $this->loggedInUserId($this->passportCallback()));
+        $this->assertSame('linked@machine.local', User::findOrFail(3)->email);
+        $this->assertTrue(EmailToken::where('user_id', 3)->where('email', 'changed@machine.local')->exists());
+    }
+
+    private function assertMisconfigured(ResponseInterface $response): void
+    {
+        $this->assertSame(401, $response->getStatusCode());
+        $this->assertMatchesRegularExpression('/provider_misconfigured|set up correctly/', (string) $response->getBody());
     }
 
     #[Test]

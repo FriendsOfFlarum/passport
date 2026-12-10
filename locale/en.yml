@@ -5,20 +5,22 @@ fof-oauth:
         passport:
           description: >-
             Connect any OAuth 2 server, such as a Laravel app running {link}. Only the URLs, client ID and secret are
-            required; leave the field names empty to read id, email, name and avatar from the user details.
+            required; leave the field names empty to read id, email and name from the user details.
           authorize_url_label: Authorization URL (e.g. https://example.com/oauth/authorize)
           token_url_label: Token URL (e.g. https://example.com/oauth/token)
           user_url_label: User details URL (e.g. https://example.com/api/user)
           client_id_label: => fof-oauth.ref.settings.client_id
           client_secret_label: => fof-oauth.ref.settings.client_secret
           scopes_label: Scopes to request, as the server expects them (e.g. "read-user" or "openid email")
-          id_field_label: User ID field (default id; dot notation for nested fields, e.g. data.id)
+          id_field_label: >-
+            User ID field (default id; dot notation for nested fields, e.g. data.id). Accounts are linked by this ID:
+            changing it on a live forum makes existing users sign up again
           email_field_label: Email field (default email)
           email_verified_field_label: >-
             Email verified field (e.g. email_verified_at). Empty trusts every email from this server, which links
             existing forum accounts with the same address
           name_field_label: Username field (default name)
-          avatar_field_label: Avatar URL field (default avatar)
+          avatar_field_label: Avatar URL field (e.g. avatar; empty imports no avatar, only absolute http(s) URLs are used)
           button_title_label: Log in button label (default "Log In with Passport")
           button_icon_label: Log in button icon (default far fa-id-card)
 

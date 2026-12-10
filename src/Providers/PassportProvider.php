@@ -18,12 +18,11 @@ use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Token\AccessToken;
 use League\OAuth2\Client\Tool\BearerAuthorizationTrait;
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 use UnexpectedValueException;
 
-/**
- * A generic OAuth 2 client whose endpoints and user field names come from the extension's settings.
- */
 class PassportProvider extends AbstractProvider
 {
     use BearerAuthorizationTrait;
@@ -40,6 +39,8 @@ class PassportProvider extends AbstractProvider
     protected array $fields = [];
 
     protected ?Dispatcher $events = null;
+
+    protected ?LoggerInterface $logger = null;
 
     public function getBaseAuthorizationUrl(): string
     {
@@ -87,8 +88,8 @@ class PassportProvider extends AbstractProvider
     {
         try {
             return parent::getAccessToken($grant, $options);
-        } catch (UnexpectedValueException $e) {
-            throw new IdentityProviderException('The token URL did not return an access token', 0, $e->getMessage());
+        } catch (UnexpectedValueException|InvalidArgumentException $e) {
+            throw $this->misconfigured('the token URL did not return an access token: '.$e->getMessage());
         }
     }
 
@@ -102,7 +103,7 @@ class PassportProvider extends AbstractProvider
         try {
             return parent::fetchResourceOwnerDetails($token);
         } catch (UnexpectedValueException $e) {
-            throw new IdentityProviderException('The user details URL did not return JSON', 0, $e->getMessage());
+            throw $this->misconfigured('the user details URL did not return JSON: '.$e->getMessage());
         }
     }
 
@@ -123,7 +124,7 @@ class PassportProvider extends AbstractProvider
     {
         $status = $response->getStatusCode();
 
-        if ($status >= 400 || (is_array($data) && isset($data['error']))) {
+        if ($status >= 400 || (is_array($data) && !empty($data['error']))) {
             $error = is_array($data)
                 ? ($data['error_description'] ?? $data['message'] ?? $data['error'] ?? $response->getReasonPhrase())
                 : $response->getReasonPhrase();
@@ -145,9 +146,20 @@ class PassportProvider extends AbstractProvider
         $id = $owner->getId();
 
         if (!is_scalar($id) || (string) $id === '') {
-            throw new IdentityProviderException('The user details have no user ID', 0, $response);
+            throw $this->misconfigured('the user details have no user ID');
         }
 
         return $owner;
+    }
+
+    /**
+     * The detail goes to the log only: FoF OAuth shows the exception's message to the user, translated when it is
+     * one of its error codes.
+     */
+    protected function misconfigured(string $reason): IdentityProviderException
+    {
+        $this->logger?->error("[OAuth][passport] The Passport provider is misconfigured: $reason.");
+
+        return new IdentityProviderException('provider_misconfigured', 0, $reason);
     }
 }

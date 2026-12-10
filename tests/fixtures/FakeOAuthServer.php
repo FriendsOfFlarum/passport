@@ -16,9 +16,6 @@ use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
 
-/**
- * Stands in for the OAuth server at https://auth.example.com.
- */
 class FakeOAuthServer
 {
     /** @var RequestInterface[] */
@@ -31,7 +28,8 @@ class FakeOAuthServer
      */
     public function __construct(
         public array|string $user,
-        public array|string|null $tokenError = null
+        public array|string|null $tokenError = null,
+        public int $tokenErrorStatus = 400
     ) {
     }
 
@@ -45,7 +43,7 @@ class FakeOAuthServer
                 'https://auth.example.com/oauth/token' => match (true) {
                     $this->tokenError === null => $this->json(200, ['access_token' => 'the-access-token', 'token_type' => 'Bearer', 'expires_in' => 3600]),
                     is_string($this->tokenError) => new Response(200, ['Content-Type' => 'text/html'], $this->tokenError),
-                    default => $this->json(400, $this->tokenError),
+                    default => $this->json($this->tokenErrorStatus, $this->tokenError),
                 },
                 'https://auth.example.com/api/user' => is_string($this->user)
                     ? new Response(200, ['Content-Type' => 'text/html'], $this->user)

@@ -51,9 +51,19 @@ class ResourceOwner implements ResourceOwnerInterface
         return $this->string($this->get('name'));
     }
 
+    /**
+     * Only read when an avatar field is configured, and only an absolute http(s) URL: core rejects anything else and
+     * would fail the sign-up.
+     */
     public function getAvatarUrl(): ?string
     {
-        return $this->string($this->get('avatar'));
+        if (!$this->key('avatar')) {
+            return null;
+        }
+
+        $url = $this->string($this->get('avatar'));
+
+        return $url !== null && preg_match('~^https?://[^/?#\s]+~i', $url) ? $url : null;
     }
 
     public function toArray(): array
@@ -71,9 +81,12 @@ class ResourceOwner implements ResourceOwnerInterface
 
     protected function get(string $field): mixed
     {
-        $key = ($this->fieldNames[$field] ?? '') ?: (static::$fields[$field] ?? '') ?: $field;
+        return $this->getValueByKey($this->response, $this->key($field) ?: $field);
+    }
 
-        return $this->getValueByKey($this->response, $key);
+    protected function key(string $field): string
+    {
+        return ($this->fieldNames[$field] ?? '') ?: (static::$fields[$field] ?? '');
     }
 
     protected function string(mixed $value): ?string

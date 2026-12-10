@@ -26,11 +26,11 @@ User details URL | `https://example.com/api/user` | Required. Returns the logged
 Client ID | `1` | Required. The client ID you created in the OAuth server, e.g. with `php artisan passport:client`.
 Client Secret | | Required.
 Scopes | `read-user` | Optional, sent as written.
-User ID field | `data.id` | Optional, default `id`. Dot notation reads nested fields; Auth0, for example, uses `sub`.
+User ID field | `data.id` | Optional, default `id`. Dot notation reads nested fields; Auth0, for example, uses `sub`. Forum accounts are linked by this ID: changing the field on a live forum makes existing users sign up again, or links them to whichever account the new ID already belongs to.
 Email field | | Optional, default `email`.
-Email verified field | `email_verified_at` | Optional. Without it, every email address from the server is trusted, which logs users with the same address in to their existing forum account. With it, only an address whose field is set (true, or a date) is trusted; others are only suggested on the sign-up form.
+Email verified field | `email_verified_at` | Optional. Without it, every email address from the server is trusted, which logs users with the same address in to their existing forum account. With it, only an address whose field is `true`, `1`, `"true"`, `"yes"` or a date is trusted; others are only suggested on the sign-up form.
 Username field | `nickname` | Optional, default `name`. Suggested as the username on the sign-up form.
-Avatar URL field | `avatar` | Optional, default `avatar`.
+Avatar URL field | `avatar` | Optional. Without it no avatar is imported. Only absolute `http(s)` URLs are used, and FoF OAuth's "disable avatars" setting still applies.
 Log in button label | `Log in with Example` | Optional, default "Log In with Passport".
 Log in button icon | `fas fa-key` | Optional, default `far fa-id-card`. Any [Font Awesome](https://fontawesome.com/search?ic=free) icon.
 
@@ -38,10 +38,13 @@ In the OAuth server, set the client's redirect URL to `<your forum URL>/auth/pas
 
 ## Upgrading from 1.x
 
-- Passport now requires FoF OAuth. Its settings move to the FoF OAuth settings when you run `php flarum migrate`, and Passport is enabled there if it was configured.
+- Passport now requires FoF OAuth. Enable FoF OAuth before running `php flarum migrate`: otherwise Flarum disables Passport for its missing dependency, and you need to enable FoF OAuth and then Passport again in the admin panel. Passport's settings move to the FoF OAuth settings when its migration runs, and Passport is enabled there if it was configured.
 - Accounts already linked with Passport keep working, and the redirect URL stays `/auth/passport`.
 - Logging in now happens in the same window instead of a popup.
+- FoF OAuth's "update email from provider" setting, on by default, applies to Passport: when a user's email on the server changes, logging in asks them to confirm the new address on the forum. With an email verified field, only verified addresses are synced.
 - `FoF\Passport\Events\SendingResponse` is gone: listen to `FoF\OAuth\Events\OAuthLoginSuccessful` instead. `FoF\Passport\Events\ParsingResourceOwner` and `ResourceOwner::setFields()` still work; field names set in the admin take precedence over `setFields()`.
+- `PassportProvider` takes its field names as a `fields` option and no longer reads the settings itself, and the `fof-passport.app_*` settings are gone.
+- The forum attributes `fof-passport.loginTitle` and `fof-passport.loginIcon` are gone. `fof-passport.buttonTitle` holds the custom label, empty when none is set, and the icon is in FoF OAuth's provider list.
 
 ## Links
 
