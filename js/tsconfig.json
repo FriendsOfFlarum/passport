@@ -4,6 +4,9 @@
         "src/**/*"
     ],
     "compilerOptions": {
+        // Only load the type packages the code imports, not every one in
+        // node_modules, such as the @types/node webpack brings along.
+        "types": [],
         "paths": {
             "flarum/*": [
                 "../vendor/flarum/core/js/dist-typings/*"
