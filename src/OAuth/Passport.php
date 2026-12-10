@@ -92,8 +92,8 @@ class Passport extends Provider
                 'name'   => $this->getSetting('name_field'),
                 'avatar' => $this->getSetting('avatar_field'),
             ],
-            'events' => $this->events,
-            'logger' => $this->logger,
+            'events'  => $this->events,
+            'logger'  => $this->logger,
             'timeout' => 10,
         ]);
     }

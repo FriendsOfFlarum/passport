@@ -15,11 +15,11 @@ use FoF\Passport\Events\ParsingResourceOwner;
 use FoF\Passport\ResourceOwner;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Events\Dispatcher;
+use InvalidArgumentException;
 use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Token\AccessToken;
 use League\OAuth2\Client\Tool\BearerAuthorizationTrait;
-use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use UnexpectedValueException;
@@ -97,9 +97,9 @@ class PassportProvider extends AbstractProvider
     }
 
     /**
-     * @return array<mixed>
-     *
      * @throws IdentityProviderException when the user URL answers with something other than JSON, such as a login page
+     *
+     * @return array<mixed>
      */
     protected function fetchResourceOwnerDetails(AccessToken $token): array
     {

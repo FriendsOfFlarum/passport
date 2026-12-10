@@ -39,7 +39,7 @@ trait PerformsPassportLogin
     }
 
     /**
-     * @param array<mixed>|string $user
+     * @param array<mixed>|string      $user
      * @param array<mixed>|string|null $tokenError
      */
     protected function fakeServer(array|string $user, array|string|null $tokenError = null, int $tokenErrorStatus = 400): FakeOAuthServer

@@ -26,7 +26,7 @@ class FakeOAuthServer
     public ?string $unreachablePath = null;
 
     /**
-     * @param array<mixed>|string $user        the user details body; a string is sent as HTML
+     * @param array<mixed>|string      $user       the user details body; a string is sent as HTML
      * @param array<mixed>|string|null $tokenError the token endpoint's error body (a string is sent as HTML), or null
      *                                             to issue a token
      */
@@ -49,9 +49,9 @@ class FakeOAuthServer
 
             return Create::promiseFor(match ($uri->getScheme().'://'.$uri->getHost().$uri->getPath()) {
                 'https://auth.example.com/oauth/token' => match (true) {
-                    $this->tokenError === null => $this->json(200, ['access_token' => 'the-access-token', 'token_type' => 'Bearer', 'expires_in' => 3600]),
+                    $this->tokenError === null   => $this->json(200, ['access_token' => 'the-access-token', 'token_type' => 'Bearer', 'expires_in' => 3600]),
                     is_string($this->tokenError) => new Response(200, ['Content-Type' => 'text/html'], $this->tokenError),
-                    default => $this->json($this->tokenErrorStatus, $this->tokenError),
+                    default                      => $this->json($this->tokenErrorStatus, $this->tokenError),
                 },
                 'https://auth.example.com/api/user' => is_string($this->user)
                     ? new Response(200, ['Content-Type' => 'text/html'], $this->user)
