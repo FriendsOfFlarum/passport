@@ -17,8 +17,8 @@ fof-oauth:
             changing it on a live forum makes existing users sign up again
           email_field_label: Email field (default email)
           email_verified_field_label: >-
-            Email verified field (e.g. email_verified_at). Empty trusts every email from this server, which links
-            existing forum accounts with the same address
+            Email verified field (e.g. email_verified_at). Trusted emails log in to the forum account with the same
+            address. Empty trusts none; * trusts every email, only safe if the server confirms every address
           name_field_label: Username field (default name)
           avatar_field_label: Avatar URL field (e.g. avatar; empty imports no avatar, only absolute http(s) URLs are used)
           button_title_label: Log in button label (default "Log In with Passport")

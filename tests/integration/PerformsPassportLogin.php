@@ -29,6 +29,8 @@ trait PerformsPassportLogin
             'user_url'      => 'https://auth.example.com/api/user',
             'client_id'     => 'the-client-id',
             'client_secret' => 'the-client-secret',
+            // Most tests are about other things than email trust, so they trust every email.
+            'email_verified_field' => '*',
         ];
 
         $this->setting('fof-oauth.passport', 1);

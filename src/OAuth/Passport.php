@@ -139,7 +139,8 @@ class Passport extends Provider
     }
 
     /**
-     * Without an email verified field every address is trusted.
+     * Trusting every address is opt-in (`*`): a server that lets users set an unconfirmed address would let them log
+     * in to the forum account that uses it.
      *
      * @param ResourceOwner $user
      */
@@ -153,6 +154,10 @@ class Passport extends Provider
         }
 
         if ($field === '') {
+            return null;
+        }
+
+        if ($field === '*') {
             return $email;
         }
 

@@ -210,6 +210,48 @@ class PassportLoginTest extends TestCase
     }
 
     #[Test]
+    public function by_default_an_email_matching_an_account_does_not_log_in_to_it(): void
+    {
+        $this->enablePassport(['email_verified_field' => '']);
+        $this->fakeServer(['id' => 40, 'email' => 'existing@machine.local']);
+
+        $response = $this->passportCallback();
+
+        $this->assertNull($this->loggedInUserId($response));
+        $this->assertFalse(LoginProvider::where('provider', 'passport')->where('identifier', '40')->exists());
+    }
+
+    #[Test]
+    public function by_default_a_new_user_confirms_their_email_on_the_forum(): void
+    {
+        $this->enablePassport(['email_verified_field' => '']);
+        $this->fakeServer(['id' => 53, 'email' => 'unconfirmed@example.com', 'name' => 'unconfirmed']);
+
+        $token = $this->registrationToken($this->passportCallback()->getHeaderLine('Location'));
+
+        $this->assertSame([], $token->user_attributes);
+        $this->assertSame('unconfirmed@example.com', $token->payload['suggested']['email'] ?? null);
+
+        $signUp = $this->send($this->request('POST', '/api/users', [
+            'json' => ['data' => ['type' => 'users', 'attributes' => ['username' => 'unconfirmed', 'email' => 'unconfirmed@example.com', 'token' => $token->token]]],
+        ])->withAttribute('bypassCsrfToken', true));
+
+        $this->assertSame(201, $signUp->getStatusCode(), (string) $signUp->getBody());
+        $this->assertFalse((bool) User::where('username', 'unconfirmed')->value('is_email_confirmed'));
+    }
+
+    #[Test]
+    public function by_default_email_sync_does_not_change_the_email(): void
+    {
+        $this->setting('fof-oauth.update_email_from_provider', 1);
+        $this->enablePassport(['email_verified_field' => '']);
+        $this->fakeServer(['id' => 30, 'email' => 'changed@machine.local']);
+
+        $this->assertSame(3, $this->loggedInUserId($this->passportCallback()));
+        $this->assertFalse(EmailToken::where('user_id', 3)->exists());
+    }
+
+    #[Test]
     public function with_an_email_verified_field_an_unverified_email_does_not_log_in_to_the_account_using_it(): void
     {
         $this->enablePassport(['email_verified_field' => 'email_verified_at']);
