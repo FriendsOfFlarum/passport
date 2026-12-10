@@ -1,7 +1,7 @@
 import app from 'flarum/admin/app';
 
 app.initializers.add('fof-passport', function () {
-  app.extensionData
+  app.registry
     .for('fof-passport')
     .registerSetting({
       label: app.translator.trans('fof-passport.admin.popup.field.app-auth-url'),
