@@ -18,16 +18,11 @@ use League\OAuth2\Client\Tool\ArrayAccessorTrait;
 class ResourceOwner implements ResourceOwnerInterface
 {
     use ArrayAccessorTrait;
-    /**
-     * @var array
-     */
-    private $response;
 
     public static $fields = [];
 
-    public function __construct(array $response = [])
+    public function __construct(private array $response = [])
     {
-        $this->response = $response;
     }
 
     /**

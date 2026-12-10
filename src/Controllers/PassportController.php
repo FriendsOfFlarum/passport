@@ -27,17 +27,8 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class PassportController implements RequestHandlerInterface
 {
-    protected $settings;
-    protected $response;
-    protected $events;
-    protected $url;
-
-    public function __construct(ResponseFactory $response, SettingsRepositoryInterface $settings, Dispatcher $events, UrlGenerator $url)
+    public function __construct(protected ResponseFactory $response, protected SettingsRepositoryInterface $settings, protected Dispatcher $events, protected UrlGenerator $url)
     {
-        $this->response = $response;
-        $this->settings = $settings;
-        $this->events = $events;
-        $this->url = $url;
     }
 
     protected function getProvider($redirectUri)

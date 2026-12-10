@@ -20,19 +20,9 @@ class SendingResponse
      * @var ResponseInterface
      */
     public $response;
-    /**
-     * @var ResourceOwnerInterface
-     */
-    public $user;
-    /**
-     * @var string
-     */
-    public $token;
 
-    public function __construct(ResponseInterface &$response, ResourceOwnerInterface $user, string $token)
+    public function __construct(ResponseInterface &$response, public ResourceOwnerInterface $user, public string $token)
     {
         $this->response = &$response;
-        $this->user = $user;
-        $this->token = $token;
     }
 }

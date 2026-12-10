@@ -17,20 +17,8 @@ use Flarum\Settings\SettingsRepositoryInterface;
 
 class ForumAttributes
 {
-    /**
-     * @var Translator
-     */
-    protected $translator;
-
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
-
-    public function __construct(Translator $translator, SettingsRepositoryInterface $settings)
+    public function __construct(protected Translator $translator, protected SettingsRepositoryInterface $settings)
     {
-        $this->translator = $translator;
-        $this->settings = $settings;
     }
 
     public function __invoke(ForumSerializer $serializer): array
