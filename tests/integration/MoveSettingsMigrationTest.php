@@ -108,9 +108,12 @@ class MoveSettingsMigrationTest extends TestCase
     public function rolling_back_restores_the_passport_1_settings_and_migrating_again_moves_them(): void
     {
         $before = [
-            'fof-passport.app_id'       => '3',
-            'fof-passport.app_secret'   => 'secret',
-            'fof-passport.button_title' => 'Log in with Example',
+            'fof-passport.app_auth_url'  => 'https://example.com/oauth/authorize',
+            'fof-passport.app_id'        => '3',
+            'fof-passport.app_secret'    => 'secret',
+            'fof-passport.app_token_url' => 'https://example.com/oauth/token',
+            'fof-passport.app_user_url'  => 'https://example.com/api/user',
+            'fof-passport.button_title'  => 'Log in with Example',
         ];
 
         foreach ($before as $key => $value) {
@@ -122,6 +125,7 @@ class MoveSettingsMigrationTest extends TestCase
 
         $migration['up']($schema);
         $after = $this->sorted($this->settings());
+        $this->assertSame('1', $after['fof-oauth.passport']);
 
         $migration['down']($schema);
         $this->assertSame($before, $this->sorted($this->settings()));

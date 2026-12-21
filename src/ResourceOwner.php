@@ -58,7 +58,7 @@ class ResourceOwner implements ResourceOwnerInterface
     }
 
     /**
-     * Core fails the whole sign-up over an avatar URL it can't use.
+     * Core fails the whole sign-up over an avatar URL that isn't an absolute http(s) URL.
      */
     public function getAvatarUrl(): ?string
     {

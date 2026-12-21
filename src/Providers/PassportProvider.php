@@ -141,7 +141,7 @@ class PassportProvider extends AbstractProvider
     /**
      * @param array<mixed> $response
      *
-     * @throws IdentityProviderException when the user has no ID, which would make every such user the same account
+     * @throws IdentityProviderException when the user has no ID, which would make every such user the same account, or one too long to store
      */
     protected function createResourceOwner(array $response, AccessToken $token): ResourceOwner
     {
@@ -151,6 +151,11 @@ class PassportProvider extends AbstractProvider
 
         if ($owner->getId() === null) {
             throw $this->misconfigured('the user details have no integer or text user ID');
+        }
+
+        // Flarum's login_providers.identifier column holds 100 characters.
+        if (mb_strlen($owner->getId()) > 100) {
+            throw $this->misconfigured('the user ID is longer than 100 characters');
         }
 
         return $owner;

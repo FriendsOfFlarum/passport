@@ -60,5 +60,8 @@ return [
 
             $settings->clone()->where('key', "fof-oauth.passport.$new")->delete();
         }
+
+        // Without its settings, an enabled provider would only show a broken log in button.
+        $settings->clone()->where('key', 'fof-oauth.passport')->delete();
     },
 ];

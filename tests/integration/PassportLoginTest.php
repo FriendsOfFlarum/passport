@@ -412,6 +412,29 @@ class PassportLoginTest extends TestCase
     }
 
     #[Test]
+    public function a_user_id_longer_than_flarum_stores_is_refused(): void
+    {
+        $this->enablePassport();
+        $this->fakeServer(['id' => str_repeat('a', 101), 'email' => 'long@example.com']);
+
+        $response = $this->passportCallback();
+
+        $this->assertMisconfigured($response);
+        $this->assertSame(0, RegistrationToken::query()->count());
+    }
+
+    #[Test]
+    public function a_user_id_of_the_longest_length_flarum_stores_is_accepted(): void
+    {
+        $this->enablePassport();
+        $this->fakeServer(['id' => str_repeat('a', 100), 'email' => 'longest@example.com']);
+
+        $token = $this->registrationToken($this->passportCallback()->getHeaderLine('Location'));
+
+        $this->assertSame(str_repeat('a', 100), $token?->identifier);
+    }
+
+    #[Test]
     public function linking_an_account_reads_the_avatar_from_the_configured_field(): void
     {
         $this->enablePassport(['avatar_field' => 'picture']);

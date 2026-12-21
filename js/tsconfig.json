@@ -5,6 +5,10 @@
         "declarationDir": "./dist-typings",
         "baseUrl": ".",
         "paths": {
+            "dayjs": ["./node_modules/flarum-tsconfig/node_modules/dayjs", "./node_modules/dayjs"],
+            "dayjs/*": ["./node_modules/flarum-tsconfig/node_modules/dayjs/*", "./node_modules/dayjs/*"],
+            "mithril": ["./node_modules/flarum-tsconfig/node_modules/@types/mithril", "./node_modules/@types/mithril"],
+            "mithril/*": ["./node_modules/flarum-tsconfig/node_modules/@types/mithril/*", "./node_modules/@types/mithril/*"],
             "flarum/*": ["../vendor/flarum/core/js/dist-typings/*"],
             "ext:fof/oauth/*": ["../vendor/fof/oauth/js/dist-typings/*"]
         }
