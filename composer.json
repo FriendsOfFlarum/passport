@@ -35,8 +35,8 @@
         }
     ],
     "require": {
-        "flarum/core": "^2.0.0",
-        "fof/oauth": "^2.0.2",
+        "flarum/core": "^2.1.0",
+        "fof/oauth": "^2.1.2",
         "league/oauth2-client": "^2.3.0"
     },
     "replace": {

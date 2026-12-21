@@ -45,7 +45,7 @@ In the OAuth server, set the client's redirect URL to `<your forum URL>/auth/pas
 - FoF OAuth's "update email from provider" setting, on by default, applies to Passport: when a user's email on the server changes, logging in asks them to confirm the new address on the forum. With an email verified field, only verified addresses are synced.
 - `FoF\Passport\Events\SendingResponse` is gone: listen to `FoF\OAuth\Events\OAuthLoginSuccessful` instead. `FoF\Passport\Events\ParsingResourceOwner` and `ResourceOwner::setFields()` still work; field names set in the admin take precedence over `setFields()`.
 - `PassportProvider` takes its field names as a `fields` option and no longer reads the settings itself, and the `fof-passport.app_*` settings are gone.
-- The forum attributes `fof-passport.loginTitle` and `fof-passport.loginIcon` are gone. `fof-passport.buttonTitle` holds the custom label, empty when none is set, and the icon is in FoF OAuth's provider list.
+- The forum attributes `fof-passport.loginTitle` and `fof-passport.loginIcon` are gone: the label and icon are in FoF OAuth's provider list (`label` and `icon`), and FoF OAuth renders the buttons.
 
 ## Links
 

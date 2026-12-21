@@ -21,6 +21,7 @@ use Flarum\User\User;
 use FoF\Passport\Events\ParsingResourceOwner;
 use FoF\Passport\OAuth\Passport;
 use FoF\Passport\ResourceOwner;
+use Illuminate\Support\Arr;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
@@ -518,13 +519,26 @@ class PassportLoginTest extends TestCase
     }
 
     #[Test]
-    public function the_custom_button_label_is_sent_to_the_forum(): void
+    public function the_custom_button_label_is_sent_with_the_provider(): void
     {
         $this->enablePassport(['button_title' => 'Log in with Example']);
 
-        $response = $this->send($this->request('GET', '/api'));
-        $attributes = json_decode((string) $response->getBody(), true)['data']['attributes'];
+        $this->assertSame('Log in with Example', $this->forumProvider()['label']);
+    }
 
-        $this->assertSame('Log in with Example', $attributes['fof-passport.buttonTitle']);
+    #[Test]
+    public function without_a_custom_button_label_fof_oauth_labels_the_button(): void
+    {
+        $this->enablePassport(['button_title' => '']);
+
+        $this->assertNull($this->forumProvider()['label']);
+    }
+
+    private function forumProvider(): array
+    {
+        $response = $this->send($this->request('GET', '/api'));
+        $providers = json_decode((string) $response->getBody(), true)['data']['attributes']['fof-oauth'];
+
+        return Arr::first($providers, fn ($provider) => ($provider['name'] ?? null) === 'passport');
     }
 }

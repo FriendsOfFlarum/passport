@@ -42,6 +42,11 @@ class Passport extends Provider
         return $this->getSetting('button_icon') ?: 'far fa-id-card';
     }
 
+    public function label(): ?string
+    {
+        return $this->getSetting('button_title');
+    }
+
     public function link(): string
     {
         return 'https://laravel.com/docs/passport';
