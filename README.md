@@ -26,7 +26,7 @@ User details URL | `https://example.com/api/user` | Required. Returns the logged
 Client ID | `1` | Required. The client ID you created in the OAuth server, e.g. with `php artisan passport:client`.
 Client Secret | | Required.
 Scopes | `read-user` | Optional, sent as written.
-User ID field | `data.id` | Optional, default `id`. The value must be an integer or text. Dot notation reads nested fields; Auth0, for example, uses `sub`. Forum accounts are linked by this ID: changing the field on a live forum makes existing users sign up again, or links them to whichever account the new ID already belongs to.
+User ID field | `data.id` | Optional, default `id`. The value must be an integer or text other than 0. Dot notation reads nested fields; Auth0, for example, uses `sub`. Forum accounts are linked by this ID: changing the field on a live forum makes existing users sign up again, or links them to whichever account the new ID already belongs to.
 Email field | | Optional, default `email`.
 Email verified field | `email_verified_at` | Optional. A trusted email is confirmed on sign-up, logs users in to the existing forum account with the same address, and is used by FoF OAuth's email sync. Empty trusts no email: it is only suggested on the sign-up form, and users confirm it on the forum. With a field name, only an address whose field is `true`, `1`, `"true"`, `"yes"` or a date is trusted. `*` trusts every email from the server: use it only if the server confirms every address its users set, as anyone who can set an address there can log in to the forum account using it.
 Username field | `nickname` | Optional, default `name`. Suggested as the username on the sign-up form.

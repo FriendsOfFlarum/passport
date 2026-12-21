@@ -412,6 +412,18 @@ class PassportLoginTest extends TestCase
     }
 
     #[Test]
+    public function a_user_id_of_zero_is_refused(): void
+    {
+        $this->enablePassport();
+        $this->fakeServer(['id' => 0, 'email' => 'zero@example.com']);
+
+        $response = $this->passportCallback();
+
+        $this->assertMisconfigured($response);
+        $this->assertSame(0, RegistrationToken::query()->count());
+    }
+
+    #[Test]
     public function a_user_id_longer_than_flarum_stores_is_refused(): void
     {
         $this->enablePassport();

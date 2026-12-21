@@ -150,7 +150,7 @@ class PassportProvider extends AbstractProvider
         $owner = new ResourceOwner($response, $this->fields);
 
         if ($owner->getId() === null) {
-            throw $this->misconfigured('the user details have no integer or text user ID');
+            throw $this->misconfigured('the user details have no integer or text user ID other than 0');
         }
 
         // Flarum's login_providers.identifier column holds 100 characters.

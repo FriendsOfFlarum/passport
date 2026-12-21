@@ -37,14 +37,14 @@ class ResourceOwner implements ResourceOwnerInterface
     }
 
     /**
-     * Only an integer or a non-empty string: a boolean or a float could give several users the same ID. Always a
-     * string, so that every lookup of the link compares it as one.
+     * Only an integer or a non-empty string: a boolean or a float could give several users the same ID, and core
+     * doesn't link an account whose ID is 0. Always a string, so that every lookup of the link compares it as one.
      */
     public function getId(): ?string
     {
         $id = $this->get('id');
 
-        return is_int($id) || (is_string($id) && $id !== '') ? (string) $id : null;
+        return (is_int($id) || is_string($id)) && !in_array((string) $id, ['', '0'], true) ? (string) $id : null;
     }
 
     public function getEmail(): ?string

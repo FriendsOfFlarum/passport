@@ -77,11 +77,11 @@ class ResourceOwnerTest extends TestCase
     }
 
     #[Test]
-    public function only_integer_or_non_empty_string_ids_are_used(): void
+    public function only_non_zero_integer_or_non_empty_string_ids_are_used(): void
     {
         $this->assertSame('007', (new ResourceOwner(['id' => '007']))->getId());
 
-        foreach ([true, false, 1.0, 2.5, '', [], null] as $id) {
+        foreach ([true, false, 1.0, 2.5, '', [], null, 0, '0'] as $id) {
             $this->assertNull((new ResourceOwner(['id' => $id]))->getId(), var_export($id, true));
         }
     }
